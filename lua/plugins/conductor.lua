@@ -28,9 +28,7 @@ return {
             parts[#parts + 1] = pwsh_quote(a)
           end
           local cmd = '& ' .. table.concat(parts, ' ')
-          return vim
-            .system({ 'wezterm', 'cli', 'spawn', '--cwd', o.cwd, '--', 'pwsh', '-NoLogo', '-NoExit', '-Command', cmd })
-            :wait().code == 0
+          return vim.system({ 'wezterm', 'cli', 'spawn', '--cwd', o.cwd, '--', 'pwsh', '-NoLogo', '-NoExit', '-Command', cmd }):wait().code == 0
         end,
       },
       keymaps = {
