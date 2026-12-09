@@ -75,3 +75,28 @@ After making changes:
 3. Or restart Neovim
 4. Check `:Lazy` for plugin status
 5. Check `:checkhealth` for issues
+
+## Session Learnings
+<!-- Learnings captured by /learn command -->
+
+### 2026-12-09
+- **A lazy.nvim spec with `opts` and a custom `config` function ignores
+  `opts`** unless `config` calls `setup(opts)` itself. markview ran on its
+  defaults this way, so its `preview` settings never applied.
+- **markview.nvim needs `conceallevel = 3`** and sets it when it attaches.
+  Forcing level 1 (once done in a `BufEnter` autocommand) leaves one column
+  per concealed markup run, which misaligns rendered tables.
+- **markview heading styles use a whole-line highlight** (`line_hl_group`,
+  default priority 4096), whose text colour overrides other plugins' inline
+  highlights at any priority. conductor's `## You` uses a line highlight at
+  priority 4500 to stay green.
+- **markview skips `nofile` buffers** unless `preview.condition` returns
+  `true` for them; conductor's chat logs and session browser are allow-listed
+  by buffer name. markview redraws only on the buffer's own `TextChanged` /
+  `CursorMoved`, so a buffer rewritten from another window may need an
+  explicit redraw.
+- **Testing a worktree of this config**: lazy.nvim imports specs from the real
+  config directory, so `-u <worktree>/init.lua` still loads the main config.
+  Test changed behaviour with `nvim --clean` plus only the needed plugin on
+  the runtime path, prepended from Lua (`vim.opt.rtp:prepend`): `set rtp^=`
+  breaks on the space in the home path. markview does not render headlessly.
