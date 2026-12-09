@@ -50,6 +50,10 @@ return {
 
         new_notes_location = 'current_dir',
 
+        -- markview.nvim renders markdown; obsidian's own UI layer would add a
+        -- second set of conceals/extmarks and throw off table alignment.
+        ui = { enable = false },
+
         wiki_link_func = function(opts)
           if opts.id == nil then
             return string.format('[[%s]]', opts.label)
@@ -131,7 +135,8 @@ return {
         end,
       },
     },
-    config = function()
+    config = function(_, opts)
+      require('markview').setup(opts)
       vim.keymap.set('n', '<leader>om', '<CMD>Markview splitToggle<CR>', { desc = '[M]arkdown Split and Toggle' })
     end,
   },
