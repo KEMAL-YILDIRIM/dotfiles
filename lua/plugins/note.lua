@@ -127,8 +127,10 @@ return {
         filetypes = { 'markdown', 'codecompanion' },
         ignore_buftypes = { 'nofile', 'acwrite' },
         condition = function(bufnr)
-          -- Render conductor.nvim chat logs despite their nofile buftype.
-          if vim.api.nvim_buf_get_name(bufnr):match '^conductor://chat/' then
+          -- Render conductor.nvim chat logs and the session browser's content
+          -- pane despite their nofile buftype (not the browser's list buffer).
+          local name = vim.api.nvim_buf_get_name(bufnr)
+          if name:match '^conductor://chat/' or name == 'conductor://browser' then
             return true
           end
           return nil -- fall back to filetypes/ignore_buftypes checks
