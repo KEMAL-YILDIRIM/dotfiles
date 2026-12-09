@@ -123,13 +123,16 @@ return {
     'OXY2DEV/markview.nvim',
     ft = { 'markdown', 'codecompanion' }, -- If you decide to lazy-load anyway
     init = function()
-      -- conductor.nvim rewrites its chat logs and session browser pane while
-      -- another window is current, where markview's TextChanged redraw never
-      -- fires. Redraw on conductor's own event, at most every 50 ms per buffer
-      -- so a streaming reply is not re-parsed on every chunk.
+      -- conductor.nvim replaces the whole buffer of its chat logs and session
+      -- browser pane on every update, which deletes all markview decorations.
+      -- markview's own redraw cannot keep up: it only fires for the current
+      -- buffer, and its 150 ms debounce restarts on every change, so while a
+      -- reply streams (a rewrite every ~60 ms) it never fires and raw markdown
+      -- flickers. Redraw on conductor's own event instead, in the same event
+      -- loop tick (before the screen updates), merging rewrites within a tick.
       local pending = {}
       vim.api.nvim_create_autocmd('User', {
-        desc = 'Redraw markview in conductor buffers changed from another window',
+        desc = 'Redraw markview after conductor rewrites a buffer',
         group = vim.api.nvim_create_augroup('markview-conductor-redraw', { clear = true }),
         pattern = 'ConductorContentChanged',
         callback = function(event)
@@ -138,10 +141,9 @@ return {
             return
           end
           pending[buffer] = true
-          vim.defer_fn(function()
+          vim.schedule(function()
             pending[buffer] = nil
-            -- The current buffer is redrawn by markview's own events.
-            if not package.loaded['markview'] or not vim.api.nvim_buf_is_valid(buffer) or buffer == vim.api.nvim_get_current_buf() then
+            if not package.loaded['markview'] or not vim.api.nvim_buf_is_valid(buffer) then
               return
             end
             local ok, attached = pcall(function()
@@ -150,7 +152,7 @@ return {
             if ok and attached then
               require('markview').render(buffer)
             end
-          end, 50)
+          end)
         end,
       })
     end,
