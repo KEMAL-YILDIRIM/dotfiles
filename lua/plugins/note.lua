@@ -122,6 +122,38 @@ return {
   {
     'OXY2DEV/markview.nvim',
     ft = { 'markdown', 'codecompanion' }, -- If you decide to lazy-load anyway
+    init = function()
+      -- conductor.nvim rewrites its chat logs and session browser pane while
+      -- another window is current, where markview's TextChanged redraw never
+      -- fires. Redraw on conductor's own event, at most every 50 ms per buffer
+      -- so a streaming reply is not re-parsed on every chunk.
+      local pending = {}
+      vim.api.nvim_create_autocmd('User', {
+        desc = 'Redraw markview in conductor buffers changed from another window',
+        group = vim.api.nvim_create_augroup('markview-conductor-redraw', { clear = true }),
+        pattern = 'ConductorContentChanged',
+        callback = function(event)
+          local buffer = event.data and event.data.buf
+          if not buffer or pending[buffer] then
+            return
+          end
+          pending[buffer] = true
+          vim.defer_fn(function()
+            pending[buffer] = nil
+            -- The current buffer is redrawn by markview's own events.
+            if not package.loaded['markview'] or not vim.api.nvim_buf_is_valid(buffer) or buffer == vim.api.nvim_get_current_buf() then
+              return
+            end
+            local ok, attached = pcall(function()
+              return require('markview.state').buf_attached(buffer)
+            end)
+            if ok and attached then
+              require('markview').render(buffer)
+            end
+          end, 50)
+        end,
+      })
+    end,
     opts = {
       preview = {
         filetypes = { 'markdown', 'codecompanion' },
