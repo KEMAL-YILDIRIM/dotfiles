@@ -18,27 +18,31 @@ return {
           end,
         }
       end
+      -- Chat log buffers show the session folder's branch, not Neovim's cwd's.
+      -- `chat_only` limits it to chat logs (for unfocused windows).
+      local function branch(chat_only)
+        return {
+          'branch',
+          cond = chat_only and function()
+            return vim.b.conductor_git_branch ~= nil
+          end or nil,
+          fmt = function(name)
+            return vim.b.conductor_git_branch or name
+          end,
+        }
+      end
       local defaults = {
         options = {
           theme = 'nightfly',
         },
         extensions = { 'conductor_input' },
         sections = {
-          lualine_b = {
-            -- Chat log buffers show the session folder's branch, not Neovim's cwd's.
-            {
-              'branch',
-              fmt = function(name)
-                return vim.b.conductor_git_branch or name
-              end,
-            },
-            'diff',
-            'diagnostics',
-          },
+          lualine_b = { branch(false), 'diff', 'diagnostics' },
           lualine_c = { filename() },
         },
-        -- Same component when unfocused, so the folder stays while typing in the prompt.
+        -- Same folder and branch when unfocused, so they stay while typing in the prompt.
         inactive_sections = {
+          lualine_b = { branch(true) },
           lualine_c = { filename() },
           lualine_x = { 'location' },
         },
