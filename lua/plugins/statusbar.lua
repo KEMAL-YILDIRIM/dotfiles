@@ -8,13 +8,19 @@ return {
       local lualine = require 'lualine'
       -- local  options = {theme = 'palenight'}
       -- local  options = {theme = 'ayu_mirage'}
-      -- Chat log buffers show their session folder instead of `conductor://chat/<id>`.
+      -- Chat log buffers show their session folder (and its git branch)
+      -- instead of `conductor://chat/<id>`.
       local function filename()
         return {
           'filename',
           path = 2,
           fmt = function(name)
-            return vim.b.conductor_cwd or name
+            local cwd = vim.b.conductor_cwd
+            if not cwd then
+              return name
+            end
+            local branch = vim.b.conductor_git_branch
+            return branch and (cwd .. '  ' .. branch) or cwd
           end,
         }
       end
