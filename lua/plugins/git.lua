@@ -264,6 +264,22 @@ local G = {
     vim.api.nvim_set_hl(0, 'diffLine', { fg = modified_bg })
   end,
 
+  -- Neovim diff-mode groups (also used by diffview) matching the gitsigns palette:
+  -- new = sky, modified = violet, deleted = red. Line groups are subtle dark
+  -- backgrounds with no foreground so syntax highlighting stays visible; the
+  -- character-level groups are a clearly visible but not glaring shade.
+  SetDiffModeColors = function()
+    local colors = F.get_colors 'tailwind'
+    vim.api.nvim_set_hl(0, 'DiffAdd', { bg = colors.sky[950] })
+    vim.api.nvim_set_hl(0, 'DiffChange', { bg = colors.violet[950] })
+    vim.api.nvim_set_hl(0, 'DiffText', { bg = colors.violet[800] })
+    vim.api.nvim_set_hl(0, 'DiffTextAdd', { bg = colors.sky[800] })
+    -- Filler lines: dim fill character on a subtle red background.
+    vim.api.nvim_set_hl(0, 'DiffDelete', { fg = colors.red[900], bg = colors.red[950] })
+    -- diffview (enhanced_diff_hl): added lines shown on the deleted side
+    vim.api.nvim_set_hl(0, 'DiffviewDiffAddAsDelete', { bg = colors.red[950] })
+  end,
+
   -- Flog branch-lane colors: tint flogBranch1..8 (the lanes cycled through by
   -- g:flog_num_branch_colors, default 8) with the tailwind palette. Dynamic
   -- branch highlighting colors each lane's vertical line by position, so with
@@ -290,18 +306,28 @@ local G = {
 -- Apply inline diff colors now and re-apply whenever the colorscheme changes
 -- (gitsigns highlights would otherwise be reset by a colorscheme reload).
 G.SetInlineDiffColors()
+G.SetDiffModeColors()
 G.SetFlogBranchColors()
 vim.api.nvim_create_autocmd('ColorScheme', {
   callback = function()
     G.SetInlineDiffColors()
+    G.SetDiffModeColors()
     G.SetFlogBranchColors()
   end,
-  desc = 'Reapply gitsigns inline diff + flog branch colors on colorscheme reload',
+  desc = 'Reapply gitsigns inline diff + diff mode + flog branch colors on colorscheme reload',
 })
 
 return {
   { 'tpope/vim-fugitive' },
-  { 'sindrets/diffview.nvim' },
+  {
+    'sindrets/diffview.nvim',
+    opts = {
+      enhanced_diff_hl = true,
+      view = {
+        merge_tool = { layout = 'diff3_mixed', disable_diagnostics = true },
+      },
+    },
+  },
   { -- Git branch graph viewer (one commit per row, fugitive-integrated)
     'rbong/vim-flog',
     lazy = true,
@@ -412,20 +438,20 @@ return {
         -- Navigation
         vim.keymap.set('n', '<leader>ghn', function()
           if vim.wo.diff then
-            return '<leader>ghl'
+            return ']c'
           end
           vim.schedule(function()
-            gs.next_hunk()
+            gs.nav_hunk 'next'
           end)
           return '<Ignore>'
         end, { expr = true, desc = 'Git Signs: next hunk' })
 
         vim.keymap.set('n', '<leader>ghp', function()
           if vim.wo.diff then
-            return '<leader>ghh'
+            return '[c'
           end
           vim.schedule(function()
-            gs.prev_hunk()
+            gs.nav_hunk 'prev'
           end)
           return '<Ignore>'
         end, { expr = true, desc = 'Git Signs: previous hunk' })

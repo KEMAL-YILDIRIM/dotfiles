@@ -89,4 +89,8 @@ end
 -- Disable built-in auto-completion (0.12+); we use blink.cmp instead
 vim.o.autocomplete = false
 
+-- Diff mode: keep defaults, use histogram algorithm and better line matching
+vim.opt.diffopt = { 'internal', 'filler', 'closeoff', 'indent-heuristic', 'inline:char', 'algorithm:histogram', 'linematch:60' }
+vim.opt.fillchars:append { diff = '╱' }
+
 -- vim: ts=2 sts=2 sw=2 et
