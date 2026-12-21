@@ -59,10 +59,12 @@ map.set({ "n", "v" }, "<leader>yp", function()
 		"3. Filename: " .. results[3],
 		"4. Filename only: " .. results[4],
 		"5. Extension: " .. results[5],
-	}, { prompt = "Choose to copy to clipboard:" }, function(choice)
-		local i = tonumber(string.sub(choice, 1, 1)) or 1
-		local result = results[i]
-		vim.fn.setreg("+y", result)
+	}, { prompt = "Choose to copy to clipboard:" }, function(_, index)
+		if not index then
+			return -- picker cancelled
+		end
+		local result = results[index]
+		vim.fn.setreg("+", result)
 		vim.notify("Copied: " .. result)
 	end)
 end, { desc = "Copy current buffer path to system clipboard" })
