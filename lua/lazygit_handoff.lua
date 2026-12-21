@@ -90,17 +90,26 @@ end
 local function wait_for_lazygit_exit(buffer)
   local timer = assert(vim.uv.new_timer())
   local waited = 0
+  -- Ticks are scheduled onto the main loop, so several can queue up while
+  -- Neovim is busy; only the first one that sees lazygit gone may finish.
+  local done = false
   timer:start(
     poll_interval_ms,
     poll_interval_ms,
     vim.schedule_wrap(function()
+      if done then
+        return
+      end
       waited = waited + poll_interval_ms
       local finished = not vim.api.nvim_buf_is_valid(buffer) or not job_is_running(buffer)
       if not finished and waited < poll_timeout_ms then
         return
       end
+      done = true
       timer:stop()
-      timer:close()
+      if not timer:is_closing() then
+        timer:close()
+      end
       if not finished then
         vim.notify('lazygit handoff: lazygit did not exit in time', vim.log.levels.WARN)
       end
