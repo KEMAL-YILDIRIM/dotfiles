@@ -1,5 +1,5 @@
 # Codebase Map
-_Last updated: 2026-12-09_
+_Last updated: 2026-12-22_
 
 ## Architecture Overview
 
@@ -12,7 +12,7 @@ Plugin specs are grouped by concern, one file per area.
 
 | File | Area |
 |---|---|
-| `lua/plugins/note.lua` | Notes and Markdown: obsidian.nvim (vault commands), markview.nvim (rendering) |
+| `lua/plugins/note.lua` | Notes and Markdown: obsidian.nvim (vault commands), render-markdown.nvim (rendering) |
 | `lua/plugins/format.lua` | Global tab/wrap/conceal options, conform.nvim formatters (Prettier for Markdown), mini.nvim, vim-sleuth |
 | `lua/plugins/conductor.lua` | conductor.nvim, loaded from the local checkout `D:/projects/conductor.nvim`; external WezTerm terminal backend |
 | `lua/plugins/statusbar.lua` | lualine; conductor chat buffers show their session folder (`vim.b.conductor_cwd`) |
@@ -22,15 +22,23 @@ Plugin specs are grouped by concern, one file per area.
 | `lua/utils.lua` | `F.get_executable` / `F.get_conform_formatter` (bypass `.cmd` shims on Windows) |
 
 ### Markdown rendering stack
-- **markview.nvim** renders Markdown. It sets `conceallevel = 3` itself when
-  it attaches; nothing else may force the conceal level on Markdown buffers
-  (the `conceal-setting` autocommand in `format.lua` skips them).
+- **render-markdown.nvim** renders Markdown (`file_types` markdown and
+  codecompanion). It sets `conceallevel = 3` itself when it attaches; nothing
+  else may force the conceal level on Markdown buffers (the `conceal-setting`
+  autocommand in `format.lua` skips them).
+- It renders `nofile` buffers by default (conductor chat logs, the session
+  browser pane, LSP hover), so no allow-list is needed.
+- Tables: `pipe_table.cell = 'padded'` pads cells to their rendered width;
+  `pipe_table.wrap = true` wraps the cells of rows wider than a wrapping
+  window. Markdown keeps the global `wrap = true` (conductor's windows wrap
+  too), so wide tables wrap cell by cell instead of breaking.
+- conductor rewrites buffers while another window is current, where
+  `TextChanged` does not fire: the `init` hook in `note.lua` listens for
+  `User ConductorContentChanged` and calls
+  `require('render-markdown').render { buf = buffer }` (forced, so no debounce).
 - **obsidian.nvim** keeps its commands and keymaps, but its UI layer is off
-  (`ui = { enable = false }`) so markview is the only renderer.
-- `preview.condition` additionally renders conductor.nvim's `nofile` buffers
-  `conductor://chat/*` (chat logs) and `conductor://browser` (session browser
-  content pane); every other `nofile` buffer stays ignored.
-- Markdown buffers use `nowrap` so wide tables keep their columns.
+  (`ui = { enable = false }`) so render-markdown is the only renderer.
+- `<leader>om` opens `:RenderMarkdown preview` (side preview).
 - Prettier (via conform) pads table columns in the file itself.
 
 ## Data Flow
@@ -39,11 +47,15 @@ Plugin specs are grouped by concern, one file per area.
 ## Key Patterns
 - **lazy.nvim `opts` + custom `config`**: a function `config` replaces the
   default `setup(opts)` call, so it must call `require('<plugin>').setup(opts)`
-  itself (see markview in `note.lua`).
-- **One renderer per buffer**: overlapping conceal/extmark layers (markview and
-  obsidian's UI) disagree on widths and break table alignment.
+  itself (see render-markdown in `note.lua`).
+- **One renderer per buffer**: overlapping conceal/extmark layers (a Markdown
+  renderer and obsidian's UI) disagree on widths and break table alignment.
 
 ## Recent Changes
+- 2026-12-22 Replaced markview.nvim with render-markdown.nvim: markview gave
+  up on tables at 90% of a wrapping window's width (conductor chat logs) and
+  on tables left of a sideways-scrolled window; render-markdown wraps cells.
+  Removed the Markdown `nowrap` autocommand.
 - 2026-12-09 Render the conductor session browser content pane with markview (`1bcf0f2`).
 - 2026-12-09 Markview tables aligned: stop forcing `conceallevel = 1` on
   Markdown, disable obsidian's UI layer, pass `opts` to markview, `nowrap` for

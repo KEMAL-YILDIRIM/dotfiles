@@ -50,7 +50,7 @@ return {
 
         new_notes_location = 'current_dir',
 
-        -- markview.nvim renders markdown; obsidian's own UI layer would add a
+        -- render-markdown.nvim renders markdown; obsidian's own UI layer would add a
         -- second set of conceals/extmarks and throw off table alignment.
         ui = { enable = false },
 
@@ -120,60 +120,50 @@ return {
     end,
   },
   {
-    'OXY2DEV/markview.nvim',
-    ft = { 'markdown', 'codecompanion' }, -- If you decide to lazy-load anyway
+    'MeanderingProgrammer/render-markdown.nvim',
+    ft = { 'markdown', 'codecompanion' },
+    dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-tree/nvim-web-devicons' },
     init = function()
       -- conductor.nvim replaces the whole buffer of its chat logs and session
-      -- browser pane on every update, which deletes all markview decorations.
-      -- markview's own redraw cannot keep up: it only fires for the current
-      -- buffer, and its 150 ms debounce restarts on every change, so while a
-      -- reply streams (a rewrite every ~60 ms) it never fires and raw markdown
-      -- flickers. Redraw on conductor's own event instead, in the same event
-      -- loop tick (before the screen updates), merging rewrites within a tick.
+      -- browser pane on every update, often while another window is current,
+      -- where render-markdown's own TextChanged redraw does not fire. Redraw on
+      -- conductor's event instead; a forced render skips the debounce and runs
+      -- on the next event loop tick, so merge rewrites within a tick.
       local pending = {}
       vim.api.nvim_create_autocmd('User', {
-        desc = 'Redraw markview after conductor rewrites a buffer',
-        group = vim.api.nvim_create_augroup('markview-conductor-redraw', { clear = true }),
+        desc = 'Redraw render-markdown after conductor rewrites a buffer',
+        group = vim.api.nvim_create_augroup('render-markdown-conductor-redraw', { clear = true }),
         pattern = 'ConductorContentChanged',
         callback = function(event)
           local buffer = event.data and event.data.buf
-          if not buffer or pending[buffer] then
+          if not buffer or pending[buffer] or not package.loaded['render-markdown'] or not vim.api.nvim_buf_is_valid(buffer) then
+            return
+          end
+          if not require('render-markdown.core.manager').attached(buffer) then
             return
           end
           pending[buffer] = true
           vim.schedule(function()
             pending[buffer] = nil
-            if not package.loaded['markview'] or not vim.api.nvim_buf_is_valid(buffer) then
-              return
-            end
-            local ok, attached = pcall(function()
-              return require('markview.state').buf_attached(buffer)
-            end)
-            if ok and attached then
-              require('markview').render(buffer)
-            end
           end)
+          require('render-markdown').render { buf = buffer }
         end,
       })
     end,
     opts = {
-      preview = {
-        filetypes = { 'markdown', 'codecompanion' },
-        ignore_buftypes = { 'nofile', 'acwrite' },
-        condition = function(bufnr)
-          -- Render conductor.nvim chat logs and the session browser's content
-          -- pane despite their nofile buftype (not the browser's list buffer).
-          local name = vim.api.nvim_buf_get_name(bufnr)
-          if name:match '^conductor://chat/' or name == 'conductor://browser' then
-            return true
-          end
-          return nil -- fall back to filetypes/ignore_buftypes checks
-        end,
+      -- Renders nofile buffers too (conductor chat logs, session browser,
+      -- LSP hover), using its built-in nofile override.
+      file_types = { 'markdown', 'codecompanion' },
+      pipe_table = {
+        -- Pad cells to the column's rendered width, and wrap the cells of rows
+        -- wider than a wrapping window instead of breaking the table.
+        cell = 'padded',
+        wrap = true,
       },
     },
     config = function(_, opts)
-      require('markview').setup(opts)
-      vim.keymap.set('n', '<leader>om', '<CMD>Markview splitToggle<CR>', { desc = '[M]arkdown Split and Toggle' })
+      require('render-markdown').setup(opts)
+      vim.keymap.set('n', '<leader>om', '<CMD>RenderMarkdown preview<CR>', { desc = '[M]arkdown side preview' })
     end,
   },
 }

@@ -100,3 +100,21 @@ After making changes:
   Test changed behaviour with `nvim --clean` plus only the needed plugin on
   the runtime path, prepended from Lua (`vim.opt.rtp:prepend`): `set rtp^=`
   breaks on the space in the home path. markview does not render headlessly.
+
+### 2026-12-22
+- **markview.nvim was replaced by render-markdown.nvim.** markview stops
+  rendering a table once it reaches 90% of a wrapping window's width
+  (`renderers/markdown.lua`), and skips tables left of a sideways-scrolled
+  window, so wide tables in conductor's wrapping chat windows stayed raw.
+  render-markdown wraps the cells of rows that do not fit
+  (`pipe_table.wrap`). The 2026-12-09 notes above describe markview.
+- **render-markdown also redraws only on the current buffer's events**; a
+  forced `require('render-markdown').render { buf = buffer }` skips its
+  debounce and runs on the next event loop tick. Check attachment with
+  `require('render-markdown.core.manager').attached(buffer)`.
+- **render-markdown's heading background is an inline highlight** (priority
+  4096), so conductor's `## You` line highlight keeps its green text on the
+  heading band.
+- **render-markdown renders headlessly**, unlike markview. With `nvim -l`,
+  run `runtime! plugin/render-markdown.lua` after prepending it to the
+  runtime path, and read colours with `vim.api.nvim__inspect_cell`.

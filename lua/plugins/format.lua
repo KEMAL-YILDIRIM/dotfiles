@@ -23,20 +23,11 @@ vim.api.nvim_create_autocmd('BufEnter', {
   desc = 'Rectify the conceal level once nvim-dap is loaded',
   group = vim.api.nvim_create_augroup('conceal-setting', { clear = true }),
   callback = function()
-    -- Markdown is left alone: markview.nvim sets conceallevel = 3 itself and
-    -- needs it, otherwise concealed markup keeps a column and tables misalign.
+    -- Markdown is left alone: render-markdown.nvim sets conceallevel = 3 itself
+    -- and needs it, otherwise concealed markup keeps a column and tables misalign.
     if vim.bo.filetype ~= 'markdown' and package.loaded['nvim-dap'] ~= nil then
       vim.wo.conceallevel = 1
     end
-  end,
-})
-
-vim.api.nvim_create_autocmd('FileType', {
-  desc = 'Keep markdown tables on one line so their columns stay aligned',
-  group = vim.api.nvim_create_augroup('markdown-nowrap', { clear = true }),
-  pattern = 'markdown',
-  callback = function()
-    vim.opt_local.wrap = false
   end,
 })
 
