@@ -26,6 +26,10 @@ return {
 		lazy = false,
 		opts = {
 			delete_to_trash = true,
+			view_options = {
+				-- Show files and directories that start with "."
+				show_hidden = true,
+			},
 			lsp_file_methods = {
 				-- Set to true to autosave buffers that are updated with LSP willRenameFiles
 				-- Set to "unmodified" to only save unmodified buffers
