@@ -154,6 +154,10 @@ return {
       -- Renders nofile buffers too (conductor chat logs, session browser,
       -- LSP hover), using its built-in nofile override.
       file_types = { 'markdown', 'codecompanion' },
+      heading = {
+        -- No background band behind headings; keep only the coloured heading text.
+        backgrounds = {},
+      },
       pipe_table = {
         -- Pad cells to the column's rendered width, and wrap the cells of rows
         -- wider than a wrapping window instead of breaking the table.
