@@ -22,6 +22,11 @@ return {
     ---@type snacks.Config
     opts = {
       bigfile = {},
+      image = {
+        enabled = true,
+        -- Skip terminal detection, which can time out on Windows.
+        force = vim.env.TERM_PROGRAM == 'WezTerm',
+      },
       terminal = {
         shell = 'nu',
         win = {
